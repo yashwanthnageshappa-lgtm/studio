@@ -104,7 +104,7 @@ export default function Summarizer() {
       setIsLoading(false);
     };
 
-    reader.readAsText(file);
+    reader.readAsDataURL(file);
   }
 
   return (

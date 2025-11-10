@@ -13,7 +13,9 @@ import {z} from 'genkit';
 const SummarizeUploadedDocumentInputSchema = z.object({
   documentContent: z
     .string()
-    .describe('The content of the uploaded document as a string.'),
+    .describe(
+      "The content of the uploaded document as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
   documentType: z
     .string()
     .describe('The type of the uploaded document (PDF, DOC, TXT).'),
@@ -40,17 +42,13 @@ const summarizeUploadedDocumentPrompt = ai.definePrompt({
   name: 'summarizeUploadedDocumentPrompt',
   input: {schema: SummarizeUploadedDocumentInputSchema},
   output: {schema: SummarizeUploadedDocumentOutputSchema},
-  prompt: `You are an expert summarizer.  You will be given the content of a document, along with its type.  You will summarize the document, extracting the key points, and generate topic tags for the summary.
+  prompt: `You are an expert summarizer. You will be given a document and its type. Your task is to summarize the key points and generate relevant topic tags.
 
 Document Type: {{{documentType}}}
 Document Content:
-{{{documentContent}}}
+{{media url=documentContent}}
 
-Summary:
-{summary}
-
-Topic Tags:
-{topicTags}`,
+Please provide a concise summary and a list of topic tags.`,
 });
 
 const summarizeUploadedDocumentFlow = ai.defineFlow(
