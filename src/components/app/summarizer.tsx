@@ -4,7 +4,7 @@ import * as React from 'react';
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Loader2, FileUp, Link as LinkIcon } from 'lucide-react';
+import { Loader2, FileUp, Search } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,8 +23,8 @@ import { summarizeUrlAction, summarizeFileAction, type SummaryResult } from '@/a
 import SummaryCard from './summary-card';
 import { Card, CardContent } from '../ui/card';
 
-const urlSchema = z.object({
-  url: z.string().url({ message: "Please enter a valid URL." }),
+const articleNameSchema = z.object({
+  articleName: z.string().min(1, { message: "Please enter an article name." }),
 })
 
 const fileSchema = z.object({
@@ -36,9 +36,9 @@ export default function Summarizer() {
   const [isLoading, setIsLoading] = React.useState(false);
   const { toast } = useToast();
 
-  const urlForm = useForm<z.infer<typeof urlSchema>>({
-    resolver: zodResolver(urlSchema),
-    defaultValues: { url: "" },
+  const articleNameForm = useForm<z.infer<typeof articleNameSchema>>({
+    resolver: zodResolver(articleNameSchema),
+    defaultValues: { articleName: "" },
   });
 
   const fileForm = useForm<z.infer<typeof fileSchema>>({
@@ -47,12 +47,12 @@ export default function Summarizer() {
   
   const fileRef = fileForm.register("file");
 
-  async function onUrlSubmit(values: z.infer<typeof urlSchema>) {
+  async function onArticleNameSubmit(values: z.infer<typeof articleNameSchema>) {
     setIsLoading(true);
     try {
-      const result = await summarizeUrlAction(values.url);
+      const result = await summarizeUrlAction(values.articleName);
       setSummaries(prev => [result, ...prev]);
-      urlForm.reset();
+      articleNameForm.reset();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       toast({
@@ -111,22 +111,22 @@ export default function Summarizer() {
     <div className="space-y-8">
       <Card className="shadow-lg">
         <CardContent className="p-6">
-          <Tabs defaultValue="url" className="w-full">
+          <Tabs defaultValue="articleName" className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-secondary mb-6">
-              <TabsTrigger value="url"><LinkIcon className="mr-2" />From URL</TabsTrigger>
+              <TabsTrigger value="articleName"><Search className="mr-2" />From Article Name</TabsTrigger>
               <TabsTrigger value="file"><FileUp className="mr-2" />From File</TabsTrigger>
             </TabsList>
-            <TabsContent value="url">
-              <Form {...urlForm}>
-                <form onSubmit={urlForm.handleSubmit(onUrlSubmit)} className="space-y-4">
+            <TabsContent value="articleName">
+              <Form {...articleNameForm}>
+                <form onSubmit={articleNameForm.handleSubmit(onArticleNameSubmit)} className="space-y-4">
                   <FormField
-                    control={urlForm.control}
-                    name="url"
+                    control={articleNameForm.control}
+                    name="articleName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="sr-only">Article URL</FormLabel>
+                        <FormLabel className="sr-only">Article Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="https://example.com/article" {...field} disabled={isLoading} />
+                          <Input placeholder="e.g. 'The History of Artificial Intelligence'" {...field} disabled={isLoading} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

@@ -8,10 +8,11 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {search} from '@/services/search';
 import {z} from 'genkit';
 
 const SummarizeArticleFromUrlInputSchema = z.object({
-  url: z.string().url().describe('The URL of the article to summarize.'),
+  articleName: z.string().describe('The name of the article to summarize.'),
 });
 export type SummarizeArticleFromUrlInput = z.infer<
   typeof SummarizeArticleFromUrlInputSchema
@@ -19,6 +20,7 @@ export type SummarizeArticleFromUrlInput = z.infer<
 
 const SummarizeArticleFromUrlOutputSchema = z.object({
   summary: z.string().describe('The summarized content of the article.'),
+  source: z.string().url().describe('The source URL of the article.'),
 });
 export type SummarizeArticleFromUrlOutput = z.infer<
   typeof SummarizeArticleFromUrlOutputSchema
@@ -50,7 +52,13 @@ export async function summarizeArticleFromUrl(
 
 const summarizeArticleFromUrlPrompt = ai.definePrompt({
   name: 'summarizeArticleFromUrlPrompt',
-  input: {schema: SummarizeArticleFromUrlInputSchema},
+  input: {
+    schema: z.object({
+      articleName: z.string(),
+      articleContent: z.string(),
+      source: z.string().url(),
+    }),
+  },
   output: {schema: SummarizeArticleFromUrlOutputSchema},
   prompt: `Summarize the following article content:\n\n{{articleContent}}`,
 });
@@ -60,13 +68,25 @@ const summarizeArticleFromUrlFlow = ai.defineFlow(
     name: 'summarizeArticleFromUrlFlow',
     inputSchema: SummarizeArticleFromUrlInputSchema,
     outputSchema: SummarizeArticleFromUrlOutputSchema,
+    tools: [search],
   },
   async input => {
-    const articleContent = await extractArticleContent(input.url);
+    const searchResults = await search(input.articleName);
+    const topResult = searchResults[0];
+
+    if (!topResult) {
+      throw new Error('Could not find a relevant article.');
+    }
+
+    const articleContent = await extractArticleContent(topResult.url);
     const {output} = await summarizeArticleFromUrlPrompt({
       ...input,
       articleContent,
+      source: topResult.url,
     });
-    return output!;
+    return {
+      summary: output!.summary,
+      source: topResult.url,
+    };
   }
 );

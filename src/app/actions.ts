@@ -12,16 +12,16 @@ export type SummaryResult = {
   topics: string[];
 };
 
-const urlSchema = z.string().url({ message: "Please enter a valid URL." });
+const articleNameSchema = z.string().min(1, { message: "Please enter an article name." });
 
-export async function summarizeUrlAction(url: string): Promise<SummaryResult> {
-  const validatedUrl = urlSchema.safeParse(url);
-  if (!validatedUrl.success) {
-    throw new Error(validatedUrl.error.errors[0].message);
+export async function summarizeUrlAction(articleName: string): Promise<SummaryResult> {
+  const validatedArticleName = articleNameSchema.safeParse(articleName);
+  if (!validatedArticleName.success) {
+    throw new Error(validatedArticleName.error.errors[0].message);
   }
 
   try {
-    const { summary } = await summarizeArticleFromUrl({ url: validatedUrl.data });
+    const { summary, source } = await summarizeArticleFromUrl({ articleName: validatedArticleName.data });
     if (!summary) {
         throw new Error('Failed to generate summary.');
     }
@@ -29,13 +29,13 @@ export async function summarizeUrlAction(url: string): Promise<SummaryResult> {
 
     return {
       id: crypto.randomUUID(),
-      source: url,
+      source,
       summary,
       topics: topics || [],
     };
   } catch (error) {
     console.error('Error in summarizeUrlAction:', error);
-    throw new Error('Failed to process the article from the URL. The content might not be accessible or in a readable format.');
+    throw new Error('Failed to process the article. The content might not be accessible or in a readable format.');
   }
 }
 
