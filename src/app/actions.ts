@@ -12,6 +12,9 @@ export type SummaryResult = {
   topics: string[];
 };
 
+// Simple ID generator to avoid crypto dependency on edge runtimes.
+const generateId = () => Date.now().toString(36) + Math.random().toString(36).substring(2);
+
 const articleNameSchema = z.string().min(1, { message: "Please enter an article name." });
 
 export async function summarizeUrlAction(articleName: string): Promise<SummaryResult> {
@@ -28,7 +31,7 @@ export async function summarizeUrlAction(articleName: string): Promise<SummaryRe
     const { topics } = await tagSummaryWithRelevantTopics({ summary });
 
     return {
-      id: crypto.randomUUID(),
+      id: generateId(),
       source,
       summary,
       topics: topics || [],
@@ -55,7 +58,7 @@ export async function summarizeFileAction(fileName: string, fileType: string, fi
         }
         
         return {
-            id: crypto.randomUUID(),
+            id: generateId(),
             source: fileName,
             summary,
             topics: topicTags || [],
